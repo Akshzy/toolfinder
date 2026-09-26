@@ -20,3 +20,4 @@ postgresql-binaries.zip
 postgresql-installer.exe
 
 .DS_Store
+data/cache/

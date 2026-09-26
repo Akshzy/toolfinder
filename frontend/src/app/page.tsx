@@ -1,69 +1,176 @@
-import Image from "next/image";
+"use client";
+
+// Research Home: research input, example prompts, recent runs.
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { api, type Run } from "@/lib/api";
+import { StatusBadge, StatCard } from "@/components/ui";
+
+const EXAMPLES = [
+  "What is FastAPI and what license does it use?",
+  "Research the FastAPI project on GitHub and what the official web documentation says about it",
+  "How many stars does the fastapi GitHub repository have?",
+  "What is Pi: the mathematical constant, the Raspberry Pi single-board computer, or the pi command-line coding agent?",
+];
 
 export default function Home() {
+  const router = useRouter();
+  const [question, setQuestion] = useState("");
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [runs, setRuns] = useState<Run[] | null>(null);
+
+  useEffect(() => {
+    api.listRuns()
+      .then((d) => setRuns(d.runs))
+      .catch(() => setRuns(null));
+  }, []);
+
+  async function start(q: string) {
+    if (!q.trim() || starting) return;
+    setStarting(true);
+    setError(null);
+    try {
+      const d = await api.startResearch(q.trim());
+      router.push(`/runs/${d.run_id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setStarting(false);
+    }
+  }
+
+  const running = runs?.filter((r) =>
+    ["planning", "searching", "processing", "resolving", "verifying", "synthesizing"].includes(r.status)
+  ) ?? [];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="flex flex-col gap-8">
+      <section className="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-10">
+        <h1 className="max-w-2xl text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
+          Investigate anything.
+          <span className="text-indigo-600"> Verify everything.</span>
+        </h1>
+        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-600">
+          Enter a research request. The engine plans an investigation across GitHub and web
+          sources, resolves entities, extracts claims, verifies the evidence and produces a
+          briefing where every conclusion is traceable to its original source.
+        </p>
+
+        <form
+          className="mt-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void start(question);
+          }}
+        >
+          <textarea
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="e.g. What is FastAPI and what license does it use?"
+            rows={3}
+            className="w-full resize-y rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-3 text-[15px] outline-none transition placeholder:text-zinc-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={starting || !question.trim()}
+              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              {starting ? "Starting research…" : "Start research"}
+            </button>
+            {error && <span className="text-[13px] text-red-600">{error}</span>}
+          </div>
+        </form>
+
+        <div className="mt-6">
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+            Example research prompts
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {EXAMPLES.map((ex) => (
+              <button
+                key={ex}
+                onClick={() => setQuestion(ex)}
+                className="rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[13px] text-zinc-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800"
+              >
+                {ex.length > 70 ? ex.slice(0, 70) + "…" : ex}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {running.length > 0 && (
+        <section className="rounded-2xl border border-sky-200 bg-sky-50/60 p-5">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-sky-800">
+            Running now
+          </h2>
+          <div className="flex flex-col gap-2">
+            {running.map((r) => (
+              <a
+                key={r.id}
+                href={`/runs/${r.id}`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-white px-4 py-3 transition hover:border-sky-400"
+              >
+                <span className="truncate text-[14px] text-zinc-800">{r.question}</span>
+                <StatusBadge status={r.status} size="sm" />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-600">
+            Recent research runs
+          </h2>
+          {runs && (
+            <span className="text-[11px] text-zinc-400">
+              {runs.length} run{runs.length === 1 ? "" : "s"}
+            </span>
+          )}
         </div>
-      </main>
+        {runs === null ? (
+          <div className="rounded-xl border border-zinc-200 bg-white p-6 text-center text-[13px] text-zinc-500">
+            Could not reach the research API. Is the backend running on port 8000?
+          </div>
+        ) : runs.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-8 text-center text-[13px] text-zinc-500">
+            No research runs yet — start your first investigation above.
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {runs.map((r) => {
+              const p = r.progress ?? {};
+              return (
+                <a
+                  key={r.id}
+                  href={`/runs/${r.id}`}
+                  className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-indigo-300 hover:shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="line-clamp-2 text-[14px] font-medium leading-snug text-zinc-900">
+                      {r.question}
+                    </span>
+                    <StatusBadge status={r.status} size="sm" />
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    <StatCard label="sources" value={p.sources ?? 0} />
+                    <StatCard label="claims" value={p.claims ?? 0} />
+                    <StatCard label="verified" value={p.verified ?? 0} accent="text-emerald-600" />
+                    <StatCard label="conflicts" value={p.contradictions ?? 0} accent="text-red-500" />
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    {new Date(r.created_at).toLocaleString()}
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

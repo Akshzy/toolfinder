@@ -1,0 +1,157 @@
+"""Research planner: decomposes a natural-language request into a structured
+task graph.  Deterministic rules do the decomposition; when an LLM provider
+is configured it may refine the plan, and any LLM failure falls back to the
+deterministic plan.
+"""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from backend.app.connectors.github import KNOWN_REPOS
+from backend.app.llm import LLMProvider
+
+SOFTWARE_HINTS = (
+    "github", "repository", "repo", "framework", "library", "library",
+    "package", "python", "javascript", "typescript", "rust", "golang", "go ",
+    "open source", "open-source", "api", "sdk", "cli", "database",
+)
+
+_STOP = {
+    "what", "which", "who", "whom", "the", "a", "an", "is", "are", "was",
+    "were", "of", "in", "on", "for", "to", "and", "or", "about", "with",
+    "how", "does", "do", "did", "research", "investigate", "tell", "me",
+    "please", "it", "its", "that", "this", "there", "use", "using", "used",
+    "between", "from", "by", "at", "as", "can", "could", "should", "would",
+    "vs", "versus", "compare", "compare's", "current", "latest", "recent",
+}
+
+
+def keywords(question: str, limit: int = 8) -> list[str]:
+    toks = re.findall(r"[a-zA-Z0-9+#.]{2,}", question.lower())
+    toks = [t.strip(".#") for t in toks]
+    toks = [t for t in toks if t and t not in _STOP and len(t) > 1]
+    seen: list[str] = []
+    for t in toks:
+        if t not in seen:
+            seen.append(t)
+    return seen[:limit]
+
+
+def focus_phrase(question: str) -> str:
+    return " ".join(keywords(question, 12)) or question
+
+
+def plan(question: str, provider: Any | None = None) -> dict[str, Any]:
+    """Produce {goal, subject, tasks:[{kind,title,detail,depends_on}]}.
+
+    Task kinds: github_repo | github_search | web_search.
+    Follow-up fetch tasks (web_fetch) are spawned by the orchestrator once
+    the search tasks complete, so they depend on actual results.
+    """
+    if provider is not None:
+        llm_plan = _llm_plan(question, provider)
+        if llm_plan is not None:
+            return llm_plan
+    return deterministic_plan(question)
+
+
+def deterministic_plan(question: str) -> dict[str, Any]:
+    from backend.app.connectors.github import GitHubConnector
+    from backend.app.config import get_settings
+    settings = get_settings()
+    gh = GitHubConnector(settings)
+
+    subject = focus_phrase(question)
+    kw = keywords(question)
+    tasks: list[dict[str, Any]] = []
+    seq = 0
+
+    # explicit URLs in the request → fetch them directly (parallel, independent)
+    url_pattern = re.compile(r"https?://[^\s)\]>'\"]+")
+    for m in url_pattern.finditer(question):
+        url = m.group(0).rstrip(".,;:!?")
+        tasks.append({
+            "kind": "web_fetch",
+            "title": f"Fetch provided source: {url[:90]}",
+            "detail": {"url": url},
+            "depends_on": [],
+            "seq": seq,
+        })
+        seq += 1
+
+    # GitHub research: explicit owner/repo, known project name, or search
+    repo_ref = gh.resolve_repo_reference(question)
+    wants_github = repo_ref is not None or any(h in question.lower() for h in SOFTWARE_HINTS)
+    if repo_ref:
+        owner, _, repo = repo_ref.partition("/")
+        tasks.append({
+            "kind": "github_repo",
+            "title": f"Research GitHub repository {owner}/{repo}",
+            "detail": {"owner": owner, "repo": repo},
+            "depends_on": [],
+            "seq": seq,
+        })
+        seq += 1
+    elif wants_github:
+        tasks.append({
+            "kind": "github_search",
+            "title": f"Search GitHub for repositories matching '{subject}'",
+            "detail": {"query": subject or question},
+            "depends_on": [],
+            "seq": seq,
+        })
+        seq += 1
+
+    # Web research: always, so claims can be corroborated across sources
+    tasks.append({
+        "kind": "web_search",
+        "title": f"Search the web for: {question[:120]}",
+        "detail": {"query": question},
+        "depends_on": [],
+        "seq": seq,
+    })
+    seq += 1
+
+    goal = (
+        f"Investigate '{question[:160]}' using "
+        f"{'GitHub and web sources' if wants_github else 'web sources'}, "
+        f"collect evidence, verify claims and produce a cited briefing."
+    )
+    return {"goal": goal, "subject": subject, "tasks": tasks, "planner": "deterministic"}
+
+
+def _llm_plan(question: str, provider: LLMProvider) -> dict[str, Any] | None:
+    """LLM-refined planning; strict validation, deterministic fallback."""
+    system = (
+        "You are a research planner. Decompose the user's research question "
+        "into tasks. Available task kinds: github_repo (detail: owner, repo), "
+        "github_search (detail: query), web_search (detail: query). "
+        'Respond with JSON only: {"goal": str, "subject": str, "tasks": '
+        '[{"kind": "github_repo"|"github_search"|"web_search", "title": str, '
+        '"detail": {...}}]}. Independent tasks must not depend on each other.'
+    )
+    try:
+        import asyncio
+        resp = asyncio.get_event_loop().run_until_complete(
+            provider.complete(system, question, max_tokens=800))
+        data = json.loads(resp.text)
+        tasks = []
+        for i, t in enumerate(data.get("tasks", [])):
+            kind = t.get("kind")
+            if kind not in ("github_repo", "github_search", "web_search"):
+                continue
+            detail = t.get("detail") or {}
+            if kind == "github_repo" and not (detail.get("owner") and detail.get("repo")):
+                continue
+            if kind in ("github_search", "web_search") and not detail.get("query"):
+                continue
+            tasks.append({"kind": kind, "title": t.get("title", kind),
+                          "detail": detail, "depends_on": [], "seq": i})
+        if not tasks:
+            return None
+        return {"goal": data.get("goal") or question, "subject": data.get("subject") or question,
+                "tasks": tasks, "planner": provider.name}
+    except Exception:  # noqa: BLE001
+        return None
