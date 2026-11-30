@@ -19,6 +19,8 @@ import pytest
 
 from backend.tests.conftest import wait_for_run
 
+pytestmark = [pytest.mark.e2e, pytest.mark.usefixtures("_postgres")]
+
 
 async def _start(client, question: str) -> str:
     resp = await client.post("/api/research", json={"question": question})
@@ -394,3 +396,4 @@ async def test_persistence_across_restart(client):
     resp = await client.get(f"/api/runs/{run_id}/timeline")
     events = resp.json()["events"]
     assert events, "timeline did not persist"
+

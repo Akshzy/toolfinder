@@ -82,7 +82,7 @@ class Connector(abc.ABC):
     # -- cache -------------------------------------------------------------
     def _disk_path(self, key: str):
         import hashlib, os
-        cache_dir = os.path.join("data", "cache", self.name)
+        cache_dir = os.path.join(self.settings.cache_dir, self.name)
         os.makedirs(cache_dir, exist_ok=True)
         return os.path.join(cache_dir, hashlib.sha1(key.encode("utf-8")).hexdigest())
 
@@ -232,3 +232,4 @@ class Connector(abc.ABC):
     async def get_text(self, url: str, **kwargs: Any) -> str:
         resp = await self.request("GET", url, **kwargs)
         return resp.text
+

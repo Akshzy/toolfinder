@@ -1,10 +1,6 @@
-"""Shared test fixtures: ensures PostgreSQL is running (starts it when
-needed) and provides an async API client bound to the FastAPI app."""
+"""Shared fixtures for unit and PostgreSQL-backed end-to-end tests."""
 from __future__ import annotations
 
-import os
-import socket
-import subprocess
 import time
 
 import httpx
@@ -14,52 +10,24 @@ from httpx import ASGITransport, AsyncClient
 from backend.app.main import app
 
 
-def _port_open(port: int = 5432, host: str = "127.0.0.1") -> bool:
-    s = socket.socket()
-    s.settimeout(2)
-    try:
-        s.connect((host, port))
-        return True
-    except Exception:  # noqa: BLE001
-        return False
-    finally:
-        s.close()
-
-
-def ensure_postgres() -> None:
-    """Start PostgreSQL if it is not already accepting connections."""
-    if _port_open():
-        return
-    pg_ctl = os.path.join("pgsql", "pgsql", "bin", "pg_ctl.exe")
-    if not os.path.exists(pg_ctl):
-        raise RuntimeError(f"pg_ctl not found at {pg_ctl}")
-    subprocess.run(
-        [pg_ctl, "-D", "pgsql_data", "-l", "server.log", "start"],
-        timeout=90, capture_output=True)
-    for _ in range(30):
-        if _port_open():
-            return
-        time.sleep(1)
-    raise RuntimeError("PostgreSQL could not be started")
-
-
-def ensure_database() -> None:
-    """Ensure the evidence_research database exists with UTF8 encoding."""
-    import psycopg
-    conninfo = "postgresql://USER@localhost:5432/postgres"
-    with psycopg.connect(conninfo, autocommit=True) as conn:
-        row = conn.execute(
-            "SELECT 1 FROM pg_database WHERE datname='evidence_research'").fetchone()
-        if not row:
-            conn.execute(
-                "CREATE DATABASE evidence_research ENCODING 'UTF8' "
-                "TEMPLATE template0 OWNER \"USER\"")
-
-
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="session")
 def _postgres():
-    ensure_postgres()
-    ensure_database()
+    """Wait for the DATABASE_URL supplied by the developer or CI."""
+    import psycopg
+    from backend.app.config import get_settings
+
+    deadline = time.monotonic() + 30
+    last_error: Exception | None = None
+    while time.monotonic() < deadline:
+        try:
+            with psycopg.connect(get_settings().database_url, connect_timeout=3) as conn:
+                conn.execute("SELECT 1")
+            break
+        except Exception as exc:  # noqa: BLE001
+            last_error = exc
+            time.sleep(1)
+    else:
+        raise RuntimeError("PostgreSQL is not available at DATABASE_URL") from last_error
     yield
 
 
@@ -89,3 +57,4 @@ async def wait_for_run(client: AsyncClient, run_id: str, timeout: float = 240) -
 async def _sleep(seconds: float) -> None:
     import asyncio
     await asyncio.sleep(seconds)
+

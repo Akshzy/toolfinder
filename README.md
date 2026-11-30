@@ -33,7 +33,7 @@ AI Synthesis ───────── cited briefing from VERIFIED context on
 ## Repository layout
 
 ```
-backend/            FastAPI + PostgreSQL engine (Python 3.14)
+backend/            FastAPI + PostgreSQL engine (Python 3.12+)
   app/
     config.py       environment-based configuration (no credentials in code)
     db.py           async psycopg3 pool, schema, migrations
@@ -53,30 +53,53 @@ main.py             backend launcher
 package.json        monorepo scripts (build/lint/typecheck/test/verify)
 ```
 
-## Running
+## Local development
 
-Requires PostgreSQL 14+ (binaries in `pgsql/`, data dir `pgsql_data/`).
+Requires Python 3.12+, Node.js 22+, and PostgreSQL 14+.
 
 ```bash
-# 1. start PostgreSQL (if not running)
-pgsql/pgsql/bin/pg_ctl.exe -D pgsql_data -l server.log start
+# 1. create the database with your PostgreSQL installation
+createdb evidence_research
 
-# 2. configure (see .env)
-#    DATABASE_URL=postgresql://USER@localhost:5432/evidence_research
+# 2. install and configure the backend
+python -m venv .venv
+.venv/bin/pip install -e ".[dev]"     # Windows: .venv\Scripts\pip
+cp .env.example .env                   # then set DATABASE_URL
 
 # 3. start the backend (port 8000)
-venv/Scripts/python.exe main.py        # or: npm run backend
+python main.py                          # or: npm run backend
 
-# 4. start the frontend (port 3000)
-cd frontend && npm run dev             # or: npm run frontend
+# 4. install and start the frontend (port 3000)
+cd frontend && npm ci && npm run dev
 ```
 
-The database schema and default user are created automatically on first request.
+The database schema is created automatically on first request. Liveness and database
+readiness are exposed separately at `/api/health` and `/api/ready`.
+
+## Production deployment
+
+The app intentionally uses two services because research jobs run beyond the lifecycle of
+a serverless request:
+
+- **Frontend:** Vercel, with the project root set to `frontend/`.
+- **API:** the root `Dockerfile` on a long-running host such as Render.
+- **Database:** managed PostgreSQL connected through `DATABASE_URL`.
+
+Set `NEXT_PUBLIC_API_BASE` on Vercel to the API's HTTPS URL. Set `CORS_ORIGINS` on the API
+to the Vercel production domain (comma-separated when using multiple domains). The included
+`render.yaml` provisions the API and database together; no LLM key is required.
 
 ## Verification
 
 ```bash
 npm run verify     # typecheck + lint + build + backend tests (incl. 7 E2E scenarios)
+```
+
+For the fast deterministic gate without external network calls:
+
+```bash
+python -m pytest backend/tests/test_units.py -q
+cd frontend && npx tsc --noEmit && npm run lint && npm run build
 ```
 
 The end-to-end tests exercise the real workflow through the FastAPI application:
@@ -100,3 +123,7 @@ sources (retry policy, no fabrication), ambiguous entities (never merged), multi
   automatic retry of transient task failures (permanent failures such as 404 are not retried).
 - **Observability**: every state transition, tool call, retry, error and verification is
   recorded in a chronological timeline (flight recorder) reconstructable per run.
+- **Runtime portability**: dependencies are declared in `pyproject.toml`; local scripts,
+  tests, cache paths, CORS, connection-pool sizing, and container startup are configurable
+  across Windows, Linux, CI, and production.
+

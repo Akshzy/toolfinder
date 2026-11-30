@@ -1,7 +1,8 @@
 // Typed API client for the Evidence-Driven AI Research Engine backend.
 
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000";
+  process.env.NEXT_PUBLIC_API_BASE ??
+  (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8000" : "");
 
 export type RunStatus =
   | "planning"
@@ -252,3 +253,4 @@ export const api = {
         body: JSON.stringify({ question }),
       }),
 };
+

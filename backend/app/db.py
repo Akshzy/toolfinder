@@ -201,7 +201,10 @@ async def get_pool() -> AsyncConnectionPool:
                 sep = "&" if "?" in conninfo else "?"
                 conninfo = f"{conninfo}{sep}client_encoding=utf8"
             _pool = AsyncConnectionPool(
-                conninfo, min_size=1, max_size=10, open=True,
+                conninfo,
+                min_size=settings.database_pool_min,
+                max_size=settings.database_pool_max,
+                open=True,
                 kwargs={"autocommit": True},
             )
             await _pool.wait()
@@ -269,3 +272,4 @@ async def execute(sql: str, params: tuple | list = ()) -> str | None:
                 row = await cur.fetchone()
                 return row[0] if row else None
             return None
+

@@ -7,9 +7,10 @@
     "build": "cd frontend && npm run build",
     "lint": "cd frontend && npm run lint",
     "typecheck": "cd frontend && npx tsc --noEmit",
-    "test": "venv/Scripts/python.exe -m pytest backend/tests -q",
+    "test": "python -m pytest backend/tests -q",
     "verify": "npm run typecheck && npm run lint && npm run build && npm run test",
-    "backend": "venv/Scripts/python.exe main.py",
+    "backend": "python main.py",
     "frontend": "cd frontend && npm run dev"
   }
 }
+

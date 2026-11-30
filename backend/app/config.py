@@ -22,6 +22,14 @@ class Settings:
     # Database
     database_url: str = field(default_factory=lambda: _env(
         "DATABASE_URL", "postgresql://USER@localhost:5432/evidence_research"))
+    database_pool_min: int = field(default_factory=lambda: int(_env("DATABASE_POOL_MIN", "1")))
+    database_pool_max: int = field(default_factory=lambda: int(_env("DATABASE_POOL_MAX", "10")))
+
+    # Deployment/runtime settings
+    cors_origins: str = field(default_factory=lambda: _env(
+        "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"))
+    cache_dir: str = field(default_factory=lambda: _env(
+        "CACHE_DIR", "/tmp/evidence-research-cache"))
 
     # LLM provider abstraction. When no provider is configured the engine
     # falls back to its deterministic evidence-extraction pipeline so the
@@ -68,3 +76,4 @@ def reset_settings() -> Settings:
     global _settings
     _settings = Settings()
     return _settings
+

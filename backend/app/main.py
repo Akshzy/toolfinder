@@ -11,17 +11,16 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from backend.app.config import get_settings
 from backend.app.db import close_pool, fetch_all, fetch_one
 from backend.app.orchestrator import get_orchestrator
 
 app = FastAPI(title="Evidence-Driven AI Research Engine", version="0.1.0")
+settings = get_settings()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000", "http://127.0.0.1:3000",
-        "http://localhost:3001", "http://127.0.0.1:3001",
-    ],
+    allow_origins=[origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -53,12 +52,16 @@ class FollowupRequest(BaseModel):
 
 @app.get("/api/health")
 async def health() -> dict:
+    return {"status": "healthy"}
+
+
+@app.get("/api/ready")
+async def ready() -> dict:
     try:
         await fetch_one("SELECT 1 AS ok")
-        db = "connected"
     except Exception as exc:  # noqa: BLE001
-        db = f"error: {exc}"
-    return {"status": "healthy", "database": db}
+        raise HTTPException(status_code=503, detail="database unavailable") from exc
+    return {"status": "ready", "database": "connected"}
 
 
 @app.post("/api/research")
@@ -305,3 +308,4 @@ async def followup(run_id: str, body: FollowupRequest) -> dict:
 @app.on_event("shutdown")
 async def shutdown() -> None:
     await close_pool()
+
