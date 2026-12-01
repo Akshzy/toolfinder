@@ -77,6 +77,25 @@ def test_planner_recognizes_mac_ocr_in_multiple_languages():
         assert tasks["github_search"]["detail"]["query"] == "ocr macos in:name,description archived:false"
 
 
+def test_definition_paraphrases_use_the_same_web_query():
+    for question in ("What is an apple?", "What an apple is?", "Define apple."):
+        tasks = deterministic_plan(question)["tasks"]
+        assert [(t["kind"], t["detail"]["query"]) for t in tasks] == [
+            ("web_search", "what is apple"),
+        ]
+
+
+def test_ocr_paraphrases_use_the_same_github_query():
+    for question in (
+        "Find an offline OCR app for Mac.",
+        "On my Mac, how do I copy the writing from a photograph?",
+        "Text from screenshots on macOS, how do I get it?",
+    ):
+        tasks = {task["kind"]: task for task in deterministic_plan(question)["tasks"]}
+        assert tasks["github_search"]["detail"]["query"] == "ocr macos in:name,description archived:false"
+        assert tasks["web_search"]["detail"]["query"] == question
+
+
 def test_planner_github_search_for_known_project_name():
     plan = deterministic_plan("What is FastAPI and what license does it use?")
     kinds = [t["kind"] for t in plan["tasks"]]

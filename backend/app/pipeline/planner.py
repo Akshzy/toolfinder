@@ -43,16 +43,29 @@ def focus_phrase(question: str) -> str:
     return " ".join(keywords(question, 12)) or question
 
 
+def definition_subject(question: str) -> str | None:
+    """Extract the same subject from direct and inverted definition questions."""
+    prompt = question.strip().rstrip("?.!").strip()
+    match = re.fullmatch(r"what (?:is (.+)|(.+) is)|define (.+)", prompt, re.IGNORECASE)
+    if not match:
+        return None
+    subject = next(group for group in match.groups() if group is not None)
+    if re.search(r"\b(?:and|or|but)\b|[:;,]", subject, re.IGNORECASE):
+        return None
+    return re.sub(r"^(?:an?|the)\s+", "", subject, flags=re.IGNORECASE).casefold() or None
+
+
 def tool_discovery_query(question: str) -> str | None:
     """Translate a plain-language tool request into GitHub search terms."""
     prompt = question.lower()
-    mentions_ocr = bool(re.search(r"\bocr\b", prompt)) or (
-        bool(re.search(r"\b(?:scanned|scans?|images?|pictures?|photos?|screenshots?|imágenes|imagen|fotos?)\b|ചിത്ര|ഫോട്ടോ|चित्र|फ़ोटो|फोटो", prompt))
-        and bool(re.search(r"\b(?:text|words|texto)\b|എഴുത്ത്|ടെക്സ്റ്റ്|टेक्स्ट|पाठ", prompt))
+    image_to_text = (
+        bool(re.search(r"\b(?:scanned|scans?|images?|pictures?|photos?|photographs?|screenshots?|imágenes|imagen|fotos?)\b|ചിത്ര|ഫോട്ടോ|चित्र|फ़ोटो|फोटो", prompt))
+        and bool(re.search(r"\b(?:text|words|writing|letters|texto)\b|എഴുത്ത്|ടെക്സ്റ്റ്|टेक्स्ट|पाठ", prompt))
     )
+    mentions_ocr = image_to_text or bool(re.search(r"\b(?:ocr|optical character recognition)\b", prompt))
     if not mentions_ocr and not re.search(r"\b(?:app|tool|software|utility|program)\b", prompt):
         return None
-    if not re.search(r"\b(?:need|find|recommend|looking for|free|open[- ]source|offline|busco|buscar|gratuit[ao])\b|വേണം|തിരയു|ചെയ്യാൻ|चाहिए|ढूँढ|मुफ़्त", prompt):
+    if not image_to_text and not re.search(r"\b(?:need|find|recommend|looking for|free|open[- ]source|offline|busco|buscar|gratuit[ao])\b|വേണം|തിരയു|ചെയ്യാൻ|चाहिए|ढूँढ|मुफ़्त", prompt):
         return None
     if mentions_ocr:
         terms = ["ocr"]
@@ -87,6 +100,7 @@ def deterministic_plan(question: str) -> dict[str, Any]:
     gh = GitHubConnector(settings)
 
     subject = focus_phrase(question)
+    definition = definition_subject(question)
     tasks: list[dict[str, Any]] = []
     seq = 0
 
@@ -131,7 +145,7 @@ def deterministic_plan(question: str) -> dict[str, Any]:
     tasks.append({
         "kind": "web_search",
         "title": f"Search the web for: {question[:120]}",
-        "detail": {"query": question},
+        "detail": {"query": f"what is {definition}" if definition else question},
         "depends_on": [],
         "seq": seq,
     })

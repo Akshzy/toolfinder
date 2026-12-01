@@ -29,6 +29,8 @@ A **partial** result means some sources could not be collected. You can still re
 
 Try **“Find a Mac app that turns pictures into words.”** Evidence can search GitHub for OCR projects even if you don't use the term OCR. It recognizes common OCR requests in English, Malayalam (including mixed Malayalam-English), Hindi, and Spanish. The interface and briefings are still in English.
 
+Different wording can lead to the same search. For example, “How do I copy the writing from a photograph on my Mac?” and “Find an OCR app for Mac” both look for Mac OCR projects. This works for supported patterns and does not guarantee equivalent results for every paraphrase.
+
 Treat discovery results as candidates. Open the sources to check that a project is an installable app, supports your device, and works offline if you need it to. Evidence does not yet verify every requirement or guarantee a match.
 
 ## How it works
