@@ -1,14 +1,16 @@
 # Evidence-Driven AI Research Engine
 
-[Try the live Vercel demo](https://ai-search-engine-five.vercel.app/)
+**Ask a question about a GitHub project. Get a short briefing with sources you can check.**
 
-The hosted demo runs without an LLM API key. New searches require internet access and may return a partial briefing if an external source times out. Research history is shared on the demo, so use public questions only.
+Comparing libraries, checking a license, or catching up on a release? Enter a question and the app looks through GitHub and web sources, gathers the relevant evidence, and links its findings back to the original material.
 
-A production-quality web application that accepts a natural-language research request and
-autonomously investigates it across multiple sources (GitHub, Web), verifies the collected
-evidence, and produces a traceable research briefing.
+> **Try asking:** What is FastAPI, and what license does it use?
 
-**Retrieved evidence — not the LLM's prior knowledge — is the source of truth.**
+**[Try the live demo on Vercel](https://ai-search-engine-five.vercel.app/)**
+
+The demo needs no AI API key. Use public questions only because demo history is shared. If a source times out, the app can still show a partial briefing based on the evidence it gathered.
+
+## How it works
 
 ```
 User Request
