@@ -55,6 +55,16 @@ def test_planner_searches_github_for_plain_language_offline_mac_ocr_request():
     assert "web_search" in tasks
 
 
+def test_planner_recognizes_ocr_without_app_or_tool_keyword():
+    for question in (
+        "i need to find a ocr that finds the image and type the text",
+        "Find something that turns screenshots into text",
+    ):
+        plan = deterministic_plan(question)
+        tasks = {task["kind"]: task for task in plan["tasks"]}
+        assert tasks["github_search"]["detail"]["query"] == "ocr in:name,description archived:false"
+
+
 def test_planner_github_search_for_known_project_name():
     plan = deterministic_plan("What is FastAPI and what license does it use?")
     kinds = [t["kind"] for t in plan["tasks"]]

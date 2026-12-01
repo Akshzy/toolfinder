@@ -46,11 +46,15 @@ def focus_phrase(question: str) -> str:
 def tool_discovery_query(question: str) -> str | None:
     """Translate a plain-language tool request into GitHub search terms."""
     prompt = question.lower()
-    if not re.search(r"\b(?:app|tool|software|utility|program)\b", prompt):
+    mentions_ocr = bool(re.search(r"\bocr\b", prompt)) or (
+        bool(re.search(r"\b(?:scanned|scans?|images?|photos?|screenshots?)\b", prompt))
+        and bool(re.search(r"\btext\b", prompt))
+    )
+    if not mentions_ocr and not re.search(r"\b(?:app|tool|software|utility|program)\b", prompt):
         return None
     if not re.search(r"\b(?:need|find|recommend|looking for|free|open[- ]source|offline)\b", prompt):
         return None
-    if re.search(r"\b(?:scanned|scans?|images?|photos?|screenshots?)\b", prompt) and re.search(r"\btext\b", prompt):
+    if mentions_ocr:
         terms = ["ocr"]
         if re.search(r"\b(?:mac|macos|macbook)\b", prompt):
             terms.append("macos")
