@@ -2,20 +2,21 @@
 
 // Research Home: research input, example prompts, recent runs.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, type Run } from "@/lib/api";
 import { StatusBadge, StatCard } from "@/components/ui";
 
 const EXAMPLES = [
-  "What is FastAPI and what license does it use?",
-  "Research the FastAPI project on GitHub and what the official web documentation says about it",
-  "How many stars does the fastapi GitHub repository have?",
-  "What is Pi: the mathematical constant, the Raspberry Pi single-board computer, or the pi command-line coding agent?",
+  { title: "Can I use it?", detail: "Find the project’s license.", question: "What license does fastapi/fastapi use?" },
+  { title: "Is it still active?", detail: "Look at recent work on the project.", question: "What recent commits and releases show activity in fastapi/fastapi?" },
+  { title: "What’s new?", detail: "Find the latest release notes.", question: "What changed in the latest release of fastapi/fastapi?" },
 ];
 
 export default function Home() {
   const router = useRouter();
+  const questionInput = useRef<HTMLTextAreaElement>(null);
   const [question, setQuestion] = useState("");
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,11 +53,27 @@ export default function Home() {
     <div className="flex flex-col gap-8">
       <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-9">
         <h1 className="max-w-3xl text-balance font-serif text-4xl leading-[1.08] tracking-tight sm:text-6xl">
-          Get cited answers about GitHub projects.
+          Check a GitHub project before you use it.
         </h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-600">
-          Check a license, compare libraries, or catch up on a release. Every briefing links back to the evidence.
+          Get the answer and the source in one place. Spend less time digging through GitHub tabs.
         </p>
+
+        <section className="mt-6" aria-labelledby="use-cases">
+          <h2 id="use-cases" className="mb-2 text-sm font-semibold">What do you want to check?</h2>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {EXAMPLES.map(({ title, detail, question }) => (
+              <button key={title} type="button" disabled={starting}
+                onClick={() => { setQuestion(question); setError(null); questionInput.current?.focus(); }}
+                className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-3 text-left hover:border-indigo-400 disabled:opacity-50">
+                <span className="block text-sm font-semibold">{title}</span>
+                <span className="mt-1 block text-xs text-zinc-600">{detail}</span>
+              </button>
+            ))}
+          </div>
+          <Link className="mt-3 inline-block text-sm text-indigo-600 underline underline-offset-4"
+            href="/runs/874e86e8-78e9-4951-846b-fabdbaf53066/briefing">See a finished example</Link>
+        </section>
 
         <form
           className="mt-6"
@@ -65,10 +82,12 @@ export default function Home() {
             void start(question);
           }}
         >
+          <label htmlFor="research-question" className="mb-2 block text-sm font-semibold">Ask about a public GitHub project</label>
           <textarea
+            ref={questionInput}
+            id="research-question"
             value={question}
             onChange={(e) => { setQuestion(e.target.value); setError(null); }}
-            aria-label="Research question"
             maxLength={2000}
             placeholder="e.g. What is FastAPI and what license does it use?"
             rows={3}
@@ -80,30 +99,13 @@ export default function Home() {
               disabled={starting || question.trim().length < 3}
               className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {starting ? "Starting research…" : "Start research"}
+              {starting ? "Starting research…" : "Check project"}
             </button>
             {error && <span role="alert" className="text-[13px] text-red-600">{error}</span>}
           </div>
           <p className="mt-3 text-xs text-zinc-500">Demo history is shared. Use public questions only.</p>
         </form>
 
-        <div className="mt-6">
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-            Example research prompts
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {EXAMPLES.map((ex) => (
-              <button
-                key={ex}
-                type="button"
-                onClick={() => { setQuestion(ex); setError(null); }}
-                className="rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[13px] text-zinc-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800"
-              >
-                {ex}
-              </button>
-            ))}
-          </div>
-        </div>
       </section>
 
       {running.length > 0 && (

@@ -10,10 +10,16 @@ The strongest questions name a public GitHub repo and ask about its license, rel
 
 **[Try the live demo](https://ai-search-engine-five.vercel.app/)** · No AI API key required. Demo history is shared, so use public questions only.
 
+## What can I check?
+
+- **Can I use it?** Find the license and open the source to read the terms.
+- **Is it still active?** Look at recent commits and releases for signs of ongoing work.
+- **What’s new?** Find the latest release notes and see what changed.
+
 ## How to use Evidence
 
 1. Open the [live demo](https://ai-search-engine-five.vercel.app/).
-2. Enter a question and select **Start research**. Include the GitHub repo name when possible, such as `fastapi/fastapi`. You can also select an example to fill in the question.
+2. Enter a question and select **Check project**. Include the GitHub repo name when possible, such as `fastapi/fastapi`. You can also select a question card, then swap in the project you want to check.
 3. Open **Final briefing** to read the summary and findings. The page updates automatically while research runs.
 4. Follow a citation to inspect the source, or open **Evidence explorer** to see how individual claims are supported.
 
