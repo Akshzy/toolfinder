@@ -1,8 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f6f3ed;
+  --surface: #fffdf8;
+  --foreground: #26241f;
+  --color-zinc-50: #f6f3ed;
+  --color-zinc-100: #efebe3;
+  --color-zinc-200: #e2dbcf;
+  --color-zinc-300: #c9c0b1;
+  --color-zinc-400: #767064;
+  --color-zinc-500: #676156;
+  --color-zinc-600: #595347;
+  --color-zinc-700: #463f35;
+  --color-zinc-800: #342f28;
+  --color-zinc-900: #26241f;
+  --color-indigo-50: #f4e8db;
+  --color-indigo-100: #f0dfce;
+  --color-indigo-200: #e2bda0;
+  --color-indigo-300: #c38d68;
+  --color-indigo-400: #ae704b;
+  --color-indigo-500: #a25b37;
+  --color-indigo-600: #914521;
+  --color-indigo-700: #763617;
+  --color-indigo-800: #642b10;
 }
 
 @theme inline {
@@ -12,15 +33,50 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #191916;
+  --surface: #22221e;
+  --foreground: #f0ebe1;
+  --color-zinc-50: #191916;
+  --color-zinc-100: #2a2a25;
+  --color-zinc-200: #3b3a32;
+  --color-zinc-300: #535045;
+  --color-zinc-400: #aba597;
+  --color-zinc-500: #b9b2a5;
+  --color-zinc-600: #c9c2b5;
+  --color-zinc-700: #d7d0c3;
+  --color-zinc-800: #e5dfd3;
+  --color-zinc-900: #f0ebe1;
+  --color-indigo-50: #312820;
+  --color-indigo-100: #403126;
+  --color-indigo-200: #634831;
+  --color-indigo-300: #986a49;
+  --color-indigo-400: #b88055;
+  --color-indigo-500: #cc9366;
+  --color-indigo-600: #efac7b;
+  --color-indigo-700: #f3bb91;
+  --color-indigo-800: #f5c5a3;
+  --color-red-600: #f29b91;
+  --color-emerald-600: #92c4a0;
+}
+
+.bg-white, .focus\:bg-white:focus {
+  background-color: var(--surface);
+}
+
+[data-theme="dark"] .bg-indigo-600.text-white {
+  color: #281a11;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: 3px;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
+

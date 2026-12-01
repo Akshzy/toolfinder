@@ -18,13 +18,27 @@ export default function BriefingPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.getRun(runId)
-      .then((d) => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh() {
+      try {
+        const d = await api.getRun(runId);
+        if (!active) return;
+        setError(null);
         setBriefing(d.briefing);
         setRunStatus(d.run.status);
         setRunQuestion(d.run.question);
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+        if (!d.briefing && !["completed", "partial", "failed"].includes(d.run.status)) {
+          timer = setTimeout(refresh, 3000);
+        }
+      } catch {
+        if (!active) return;
+        setError("The research server is temporarily unreachable. Retrying…");
+        timer = setTimeout(refresh, 5000);
+      }
+    }
+    void refresh();
+    return () => { active = false; clearTimeout(timer); };
   }, [runId]);
 
   if (error) {
@@ -36,9 +50,10 @@ export default function BriefingPage() {
     return (
       <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center">
         <div className="text-[14px] text-zinc-500">
-          {runStatus && !["completed", "partial"].includes(runStatus)
-            ? `The briefing is generated when the run completes (current status: ${runStatus}).`
-            : "No briefing available yet."}
+          {!runStatus ? "Loading briefing…"
+            : ["completed", "partial", "failed"].includes(runStatus)
+              ? "This run finished without a briefing. Open the run details to see what happened."
+              : "Research is still running. This page will show the briefing when it’s ready."}
         </div>
         <Link href={`/runs/${runId}`} className="mt-3 inline-block text-[13px] text-indigo-600 underline">
           ← back to the run
@@ -73,6 +88,12 @@ export default function BriefingPage() {
           {briefing.verified_only && " · verified research context only"}
         </div>
       </div>
+
+      {runStatus === "partial" && (
+        <p className="rounded-lg border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-700">
+          Some sources could not be collected. This briefing covers the evidence the run retrieved.
+        </p>
+      )}
 
       {/* executive summary */}
       <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5 sm:p-6">
@@ -227,3 +248,4 @@ export default function BriefingPage() {
     </div>
   );
 }
+

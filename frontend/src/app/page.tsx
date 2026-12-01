@@ -20,15 +20,19 @@ export default function Home() {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [runs, setRuns] = useState<Run[] | null>(null);
+  const [historyAttempt, setHistoryAttempt] = useState(0);
+  const [historyError, setHistoryError] = useState(false);
 
   useEffect(() => {
+    let active = true;
     api.listRuns()
-      .then((d) => setRuns(d.runs))
-      .catch(() => setRuns(null));
-  }, []);
+      .then((d) => { if (active) setRuns(d.runs); })
+      .catch(() => { if (active) setHistoryError(true); });
+    return () => { active = false; };
+  }, [historyAttempt]);
 
   async function start(q: string) {
-    if (!q.trim() || starting) return;
+    if (q.trim().length < 3 || starting) return;
     setStarting(true);
     setError(null);
     try {
@@ -46,15 +50,12 @@ export default function Home() {
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-10">
-        <h1 className="max-w-2xl text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
-          Investigate anything.
-          <span className="text-indigo-600"> Verify everything.</span>
+      <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-9">
+        <h1 className="max-w-3xl text-balance font-serif text-4xl leading-[1.08] tracking-tight sm:text-6xl">
+          Get cited answers about GitHub projects.
         </h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-600">
-          Enter a research request. The engine plans an investigation across GitHub and web
-          sources, resolves entities, extracts claims, verifies the evidence and produces a
-          briefing where every conclusion is traceable to its original source.
+          Check a license, compare libraries, or catch up on a release. Every briefing links back to the evidence.
         </p>
 
         <form
@@ -66,7 +67,9 @@ export default function Home() {
         >
           <textarea
             value={question}
-            onChange={(e) => setQuestion(e.target.value)}
+            onChange={(e) => { setQuestion(e.target.value); setError(null); }}
+            aria-label="Research question"
+            maxLength={2000}
             placeholder="e.g. What is FastAPI and what license does it use?"
             rows={3}
             className="w-full resize-y rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-3 text-[15px] outline-none transition placeholder:text-zinc-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
@@ -74,13 +77,14 @@ export default function Home() {
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              disabled={starting || !question.trim()}
+              disabled={starting || question.trim().length < 3}
               className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {starting ? "Starting research…" : "Start research"}
             </button>
-            {error && <span className="text-[13px] text-red-600">{error}</span>}
+            {error && <span role="alert" className="text-[13px] text-red-600">{error}</span>}
           </div>
+          <p className="mt-3 text-xs text-zinc-500">Demo history is shared. Use public questions only.</p>
         </form>
 
         <div className="mt-6">
@@ -91,10 +95,11 @@ export default function Home() {
             {EXAMPLES.map((ex) => (
               <button
                 key={ex}
-                onClick={() => setQuestion(ex)}
+                type="button"
+                onClick={() => { setQuestion(ex); setError(null); }}
                 className="rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[13px] text-zinc-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800"
               >
-                {ex.length > 70 ? ex.slice(0, 70) + "…" : ex}
+                {ex}
               </button>
             ))}
           </div>
@@ -133,8 +138,10 @@ export default function Home() {
           )}
         </div>
         {runs === null ? (
-          <div className="rounded-xl border border-zinc-200 bg-white p-6 text-center text-[13px] text-zinc-500">
-            Could not reach the research API. If it is waking up, try again shortly.
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-6 text-[13px] text-zinc-500">
+            {historyError ? "Could not load history. The research server may be waking up." : "Loading recent research…"}
+            {historyError && <button type="button" className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium text-zinc-800 hover:bg-zinc-100"
+              onClick={() => { setHistoryError(false); setHistoryAttempt((n) => n + 1); }}>Retry history</button>}
           </div>
         ) : runs.length === 0 ? (
           <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-8 text-center text-[13px] text-zinc-500">
