@@ -1,5 +1,9 @@
 # Evidence-Driven AI Research Engine
 
+[Try the live Vercel demo](https://ai-search-engine-five.vercel.app/)
+
+The hosted demo runs without an LLM API key. New searches require internet access and may return a partial briefing if an external source times out. Research history is shared on the demo, so use public questions only.
+
 A production-quality web application that accepts a natural-language research request and
 autonomously investigates it across multiple sources (GitHub, Web), verifies the collected
 evidence, and produces a traceable research briefing.
