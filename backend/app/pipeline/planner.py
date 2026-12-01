@@ -59,7 +59,7 @@ def tool_discovery_query(question: str) -> str | None:
                   "source", "app", "tool", "software", "utility", "program", "works",
                   "want", "best", "turns", "helps"}
         terms = [word for word in keywords(prompt, 32) if word not in filler][:4]
-    return " ".join(terms + ["in:name,description,readme", "archived:false"]) if terms else None
+    return " ".join(terms + ["in:name,description", "archived:false"]) if terms else None
 
 
 def plan(question: str, provider: Any | None = None) -> dict[str, Any]:

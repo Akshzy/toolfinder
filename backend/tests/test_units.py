@@ -51,7 +51,7 @@ def test_planner_web_only_for_non_software_question():
 def test_planner_searches_github_for_plain_language_offline_mac_ocr_request():
     plan = deterministic_plan("I need a free Mac app that turns scanned notes into text and works offline.")
     tasks = {task["kind"]: task for task in plan["tasks"]}
-    assert tasks["github_search"]["detail"]["query"] == "ocr macos in:name,description,readme archived:false"
+    assert tasks["github_search"]["detail"]["query"] == "ocr macos in:name,description archived:false"
     assert "web_search" in tasks
 
 

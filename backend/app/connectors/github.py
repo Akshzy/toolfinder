@@ -276,11 +276,13 @@ class GitHubConnector(Connector):
 
     async def search_repositories(self, query: str) -> list[dict[str, Any]]:
         """Search repositories (returns lightweight summaries for planning)."""
+        params = {"q": query, "per_page": self.settings.max_github_repos_per_search}
+        if "in:name,description" not in query:
+            params["sort"] = "stars"
         data = await self.get_json(
             f"{self.base}/search/repositories",
             headers=self.headers,
-            params={"q": query, "per_page": self.settings.max_github_repos_per_search,
-                    "sort": "stars"},
+            params=params,
             cache_key=f"gh:search:{query}",
         )
         items = data.get("items", []) if isinstance(data, dict) else []
@@ -311,3 +313,4 @@ class GitHubConnector(Connector):
             if re.search(rf"\b{re.escape(name)}\b", lower):
                 return full
         return None
+
