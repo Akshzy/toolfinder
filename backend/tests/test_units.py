@@ -80,8 +80,9 @@ def test_planner_recognizes_mac_ocr_in_multiple_languages():
 def test_definition_paraphrases_use_the_same_web_query():
     for question in ("What is an apple?", "What an apple is?", "Define apple."):
         tasks = deterministic_plan(question)["tasks"]
-        assert [(t["kind"], t["detail"]["query"]) for t in tasks] == [
-            ("web_search", "what is apple"),
+        assert [(t["kind"], t["detail"]) for t in tasks] == [
+            ("web_fetch", {"url": "https://en.wikipedia.org/wiki/Apple"}),
+            ("web_search", {"query": "what is apple"}),
         ]
 
 

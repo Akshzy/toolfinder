@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 from typing import Any
+from urllib.parse import quote
 
 from backend.app.connectors.github import KNOWN_REPOS
 from backend.app.llm import LLMProvider
@@ -136,6 +137,18 @@ def deterministic_plan(question: str) -> dict[str, Any]:
             "kind": "github_search",
             "title": "Find candidate tools on GitHub" if discovery else f"Search GitHub for repositories matching '{subject}'",
             "detail": {"query": discovery or subject or question},
+            "depends_on": [],
+            "seq": seq,
+        })
+        seq += 1
+
+    # An independent reference lookup can still succeed if web search times out.
+    if definition and not wants_github and re.fullmatch(r"[a-z0-9][a-z0-9 -]{0,79}", definition):
+        article = quote(definition[0].upper() + definition[1:].replace(" ", "_"), safe="")
+        tasks.append({
+            "kind": "web_fetch",
+            "title": f"Look up {definition} in Wikipedia",
+            "detail": {"url": f"https://en.wikipedia.org/wiki/{article}"},
             "depends_on": [],
             "seq": seq,
         })
