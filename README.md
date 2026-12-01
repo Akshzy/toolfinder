@@ -25,7 +25,9 @@ The strongest questions name a public GitHub repo and ask about its license, rel
 
 A **partial** result means some sources could not be collected. You can still read the findings and check the available citations.
 
-## Finding a tool
+## Looking for a tool? Ask Evidence
+
+[Open Evidence](https://ai-search-engine-five.vercel.app/), describe what you want to do, and select **Check project**. For example: **“Find a tool that copies text from photos on my Mac.”** [See a real search result](https://ai-search-engine-five.vercel.app/runs/607a0abe-823f-4b9f-9400-993bdb45f3f3/briefing), which includes a macOS command-line OCR tool. If you need a point-and-click app, say so and check the project’s installation instructions before choosing.
 
 Try **“Find a Mac app that turns pictures into words.”** Evidence can search GitHub for OCR projects even if you don't use the term OCR. It recognizes common OCR requests in English, Malayalam (including mixed Malayalam-English), Hindi, and Spanish. The interface and briefings are still in English.
 
