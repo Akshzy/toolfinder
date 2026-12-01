@@ -48,6 +48,13 @@ def test_planner_web_only_for_non_software_question():
     assert "github_search" not in kinds
 
 
+def test_planner_searches_github_for_plain_language_offline_mac_ocr_request():
+    plan = deterministic_plan("I need a free Mac app that turns scanned notes into text and works offline.")
+    tasks = {task["kind"]: task for task in plan["tasks"]}
+    assert tasks["github_search"]["detail"]["query"] == "ocr macos in:name,description,readme archived:false"
+    assert "web_search" in tasks
+
+
 def test_planner_github_search_for_known_project_name():
     plan = deterministic_plan("What is FastAPI and what license does it use?")
     kinds = [t["kind"] for t in plan["tasks"]]
@@ -226,3 +233,4 @@ def test_verify_claims_unsupported_without_evidence():
     results = verify_claims(claims, [], [])
     assert results[0]["verdict"] == "unsupported"
     assert results[0]["confidence"] <= 0.3
+

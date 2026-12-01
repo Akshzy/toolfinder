@@ -43,6 +43,25 @@ def focus_phrase(question: str) -> str:
     return " ".join(keywords(question, 12)) or question
 
 
+def tool_discovery_query(question: str) -> str | None:
+    """Translate a plain-language tool request into GitHub search terms."""
+    prompt = question.lower()
+    if not re.search(r"\b(?:app|tool|software|utility|program)\b", prompt):
+        return None
+    if not re.search(r"\b(?:need|find|recommend|looking for|free|open[- ]source|offline)\b", prompt):
+        return None
+    if re.search(r"\b(?:scanned|scans?|images?|photos?|screenshots?)\b", prompt) and re.search(r"\btext\b", prompt):
+        terms = ["ocr"]
+        if re.search(r"\b(?:mac|macos|macbook)\b", prompt):
+            terms.append("macos")
+    else:
+        filler = {"need", "find", "recommend", "looking", "free", "offline", "open",
+                  "source", "app", "tool", "software", "utility", "program", "works",
+                  "want", "best", "turns", "helps"}
+        terms = [word for word in keywords(prompt, 32) if word not in filler][:4]
+    return " ".join(terms + ["in:name,description,readme", "archived:false"]) if terms else None
+
+
 def plan(question: str, provider: Any | None = None) -> dict[str, Any]:
     """Produce {goal, subject, tasks:[{kind,title,detail,depends_on}]}.
 
@@ -64,7 +83,6 @@ def deterministic_plan(question: str) -> dict[str, Any]:
     gh = GitHubConnector(settings)
 
     subject = focus_phrase(question)
-    kw = keywords(question)
     tasks: list[dict[str, Any]] = []
     seq = 0
 
@@ -83,7 +101,8 @@ def deterministic_plan(question: str) -> dict[str, Any]:
 
     # GitHub research: explicit owner/repo, known project name, or search
     repo_ref = gh.resolve_repo_reference(question)
-    wants_github = repo_ref is not None or any(h in question.lower() for h in SOFTWARE_HINTS)
+    discovery = tool_discovery_query(question) if not repo_ref else None
+    wants_github = bool(repo_ref or discovery) or any(h in question.lower() for h in SOFTWARE_HINTS)
     if repo_ref:
         owner, _, repo = repo_ref.partition("/")
         tasks.append({
@@ -97,8 +116,8 @@ def deterministic_plan(question: str) -> dict[str, Any]:
     elif wants_github:
         tasks.append({
             "kind": "github_search",
-            "title": f"Search GitHub for repositories matching '{subject}'",
-            "detail": {"query": subject or question},
+            "title": "Find candidate tools on GitHub" if discovery else f"Search GitHub for repositories matching '{subject}'",
+            "detail": {"query": discovery or subject or question},
             "depends_on": [],
             "seq": seq,
         })
@@ -155,3 +174,4 @@ def _llm_plan(question: str, provider: LLMProvider) -> dict[str, Any] | None:
                 "tasks": tasks, "planner": provider.name}
     except Exception:  # noqa: BLE001
         return None
+
