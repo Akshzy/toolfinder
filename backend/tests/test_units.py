@@ -65,6 +65,18 @@ def test_planner_recognizes_ocr_without_app_or_tool_keyword():
         assert tasks["github_search"]["detail"]["query"] == "ocr in:name,description archived:false"
 
 
+def test_planner_recognizes_mac_ocr_in_multiple_languages():
+    for question in (
+        "Can you recommend a Mac app to turn pictures into words?",
+        "Mac-ൽ OCR ചെയ്യാൻ ഒരു ആപ്പ് വേണം",
+        "മാക് ഉപയോഗിച്ച് ചിത്രത്തിൽ നിന്ന് എഴുത്ത് എടുക്കാൻ ഒരു ആപ്പ് വേണം",
+        "मुझे Mac के लिए एक मुफ़्त OCR ऐप चाहिए",
+        "Busco una app gratuita para Mac que extraiga texto de imágenes",
+    ):
+        tasks = {task["kind"]: task for task in deterministic_plan(question)["tasks"]}
+        assert tasks["github_search"]["detail"]["query"] == "ocr macos in:name,description archived:false"
+
+
 def test_planner_github_search_for_known_project_name():
     plan = deterministic_plan("What is FastAPI and what license does it use?")
     kinds = [t["kind"] for t in plan["tasks"]]

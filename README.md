@@ -25,6 +25,12 @@ The strongest questions name a public GitHub repo and ask about its license, rel
 
 A **partial** result means some sources could not be collected. You can still read the findings and check the available citations.
 
+## Finding a tool
+
+Try **“Find a Mac app that turns pictures into words.”** Evidence can search GitHub for OCR projects even if you don't use the term OCR. It recognizes common OCR requests in English, Malayalam (including mixed Malayalam-English), Hindi, and Spanish. The interface and briefings are still in English.
+
+Treat discovery results as candidates. Open the sources to check that a project is an installable app, supports your device, and works offline if you need it to. Evidence does not yet verify every requirement or guarantee a match.
+
 ## How it works
 
 Evidence searches GitHub and the web, extracts claims from the material it retrieves, and links the briefing back to the original sources. The demo uses an extractive pipeline, so it can produce a briefing without a model API key.

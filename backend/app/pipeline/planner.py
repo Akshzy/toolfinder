@@ -47,16 +47,16 @@ def tool_discovery_query(question: str) -> str | None:
     """Translate a plain-language tool request into GitHub search terms."""
     prompt = question.lower()
     mentions_ocr = bool(re.search(r"\bocr\b", prompt)) or (
-        bool(re.search(r"\b(?:scanned|scans?|images?|photos?|screenshots?)\b", prompt))
-        and bool(re.search(r"\btext\b", prompt))
+        bool(re.search(r"\b(?:scanned|scans?|images?|pictures?|photos?|screenshots?|imágenes|imagen|fotos?)\b|ചിത്ര|ഫോട്ടോ|चित्र|फ़ोटो|फोटो", prompt))
+        and bool(re.search(r"\b(?:text|words|texto)\b|എഴുത്ത്|ടെക്സ്റ്റ്|टेक्स्ट|पाठ", prompt))
     )
     if not mentions_ocr and not re.search(r"\b(?:app|tool|software|utility|program)\b", prompt):
         return None
-    if not re.search(r"\b(?:need|find|recommend|looking for|free|open[- ]source|offline)\b", prompt):
+    if not re.search(r"\b(?:need|find|recommend|looking for|free|open[- ]source|offline|busco|buscar|gratuit[ao])\b|വേണം|തിരയു|ചെയ്യാൻ|चाहिए|ढूँढ|मुफ़्त", prompt):
         return None
     if mentions_ocr:
         terms = ["ocr"]
-        if re.search(r"\b(?:mac|macos|macbook)\b", prompt):
+        if re.search(r"\b(?:mac|macos|macbook)\b|മാക്|मैक", prompt):
             terms.append("macos")
     else:
         filler = {"need", "find", "recommend", "looking", "free", "offline", "open",
