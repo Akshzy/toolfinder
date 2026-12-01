@@ -174,7 +174,7 @@ class Orchestrator:
         error = (task.get("error") or "").lower()
         if not error:
             return True
-        permanent = ("404" in error or "410" in error or "not found" in error
+        permanent = (error.startswith("timeouterror:") or "404" in error or "410" in error or "not found" in error
                      or "unsupported" in error or "invalid" in error
                      or "unknown task kind" in error)
         return not permanent
@@ -190,7 +190,12 @@ class Orchestrator:
                            f"Started: {task['title']}", {"kind": task["kind"]})
             started = time.monotonic()
             try:
-                result = await self._dispatch(run_id, task)
+                # Bound optional web work so GitHub evidence can still reach synthesis.
+                if task["kind"] in {"web_search", "web_fetch"}:
+                    async with asyncio.timeout(25):
+                        result = await self._dispatch(run_id, task)
+                else:
+                    result = await self._dispatch(run_id, task)
                 latency = int((time.monotonic() - started) * 1000)
                 await execute(
                     "UPDATE tasks SET status='completed', result=%s, finished_at=now(), "
@@ -201,7 +206,11 @@ class Orchestrator:
                                {"kind": task["kind"]}, latency_ms=latency)
             except Exception as exc:  # noqa: BLE001
                 latency = int((time.monotonic() - started) * 1000)
-                error_msg = f"{type(exc).__name__}: {exc}"
+                error_msg = (
+                    "TimeoutError: web task exceeded 25 seconds"
+                    if isinstance(exc, TimeoutError)
+                    else f"{type(exc).__name__}: {exc}"
+                )
                 await execute(
                     "UPDATE tasks SET status='failed', error=%s, finished_at=now(), "
                     "updated_at=now() WHERE id=%s", (error_msg, task_id))
@@ -719,3 +728,4 @@ def get_orchestrator() -> Orchestrator:
     if _orchestrator is None:
         _orchestrator = Orchestrator()
     return _orchestrator
+

@@ -134,7 +134,7 @@ export default function Home() {
         </div>
         {runs === null ? (
           <div className="rounded-xl border border-zinc-200 bg-white p-6 text-center text-[13px] text-zinc-500">
-            Could not reach the research API. Is the backend running on port 8000?
+            Could not reach the research API. If it is waking up, try again shortly.
           </div>
         ) : runs.length === 0 ? (
           <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-8 text-center text-[13px] text-zinc-500">
@@ -174,3 +174,4 @@ export default function Home() {
     </div>
   );
 }
+
