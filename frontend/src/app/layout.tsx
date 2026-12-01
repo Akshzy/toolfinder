@@ -18,13 +18,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900">
         <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">
-                EV
-              </span>
-              <span className="text-[15px] font-semibold tracking-tight">
-                Evidence Research Engine
-              </span>
+            <Link href="/" className="flex items-center gap-2.5" aria-label="Evidence Research Engine home">
+              <svg aria-hidden="true" viewBox="0 0 32 32" className="h-8 w-8 shrink-0 text-zinc-900">
+                <path d="M12 5H6v22h6m8-22h6v22h-6" fill="none" stroke="currentColor" strokeWidth="2"/>
+                <path d="M13 14h6m-6 4h6" fill="none" stroke="var(--color-indigo-600)" strokeWidth="2"/>
+              </svg>
+              <span className="font-serif text-2xl leading-none tracking-tight">Evidence</span>
             </Link>
             <ThemeSwitch />
           </div>

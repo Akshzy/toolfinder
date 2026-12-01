@@ -10,31 +10,18 @@ Comparing libraries, checking a license, or catching up on a release? Enter a qu
 
 The demo needs no AI API key. Use public questions only because demo history is shared. If a source times out, the app can still show a partial briefing based on the evidence it gathered.
 
+## How to use Evidence
+
+1. Open the [live demo](https://ai-search-engine-five.vercel.app/).
+2. Enter a question and select **Start research**. Include the GitHub repo name when possible, such as `fastapi/fastapi`. You can also select an example to fill in the question.
+3. Open **Final briefing** to read the summary and findings. The page updates automatically while research runs.
+4. Follow a citation to inspect the source, or open **Evidence explorer** to see how individual claims are supported.
+
+A **partial** result means some sources could not be collected. You can still read the findings and check the available citations.
+
 ## How it works
 
-```
-User Request
-    ↓
-Research Planning ──── deterministic planner (LLM optional, configurable)
-    ↓
-Task Graph ─────────── independent tasks execute in parallel
-    ↓
-GitHub / Web ───────── official GitHub API + web search/fetch connectors
-    ↓
-Evidence Collection ── normalized, deduplicated, ranked (hybrid retrieval)
-    ↓
-Context Engineering ── task-specific context with provenance
-    ↓
-Entity Resolution ──── clear matches merged; ambiguous entities never merged
-    ↓
-Claim Extraction ───── claim-level provenance (exact quote, source, document)
-    ↓
-Evidence Graph ─────── entity/claim/evidence/source relationships in PostgreSQL
-    ↓
-Claim Verification ─── supporting + contradictory evidence, verdicts
-    ↓
-AI Synthesis ───────── cited briefing from VERIFIED context only
-```
+Evidence searches GitHub and the web, extracts claims from the material it retrieves, and links the briefing back to the original sources. The demo uses an extractive pipeline, so it can produce a briefing without a model API key.
 
 ## Repository layout
 
