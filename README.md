@@ -1,14 +1,14 @@
-# Evidence-Driven AI Research Engine
+# Evidence
 
-**Ask a question about a GitHub project. Get a short briefing with sources you can check.**
+**Check a GitHub project before you use it, with a briefing that shows where each finding came from.**
 
-Comparing libraries, checking a license, or catching up on a release? Enter a question and the app looks through GitHub and web sources, gathers the relevant evidence, and links its findings back to the original material.
+Say you’re about to add FastAPI to a project and want to check its license. Ask **“What is FastAPI, and what license does it use?”** Evidence reports **MIT** and lets you open the GitHub source behind that finding. [See the completed example](https://ai-search-engine-five.vercel.app/runs/874e86e8-78e9-4951-846b-fabdbaf53066/briefing).
 
-> **Try asking:** What is FastAPI, and what license does it use?
+Use Evidence when you’d otherwise open a repo, its docs, and its release notes in separate tabs and piece the answers together. **Google** is handy for finding a page. **ChatGPT or Perplexity** can help with broad questions. **Evidence** is built for inspecting the sources behind a specific open-source project, one finding at a time.
 
-**[Try the live demo on Vercel](https://ai-search-engine-five.vercel.app/)**
+The strongest questions name a public GitHub repo and ask about its license, releases, or repository activity. General-history questions depend on web search, and the app has no dedicated academic-paper search. If it finds no usable sources, it can’t produce a briefing.
 
-The demo needs no AI API key. Use public questions only because demo history is shared. If a source times out, the app can still show a partial briefing based on the evidence it gathered.
+**[Try the live demo](https://ai-search-engine-five.vercel.app/)** · No AI API key required. Demo history is shared, so use public questions only.
 
 ## How to use Evidence
 
